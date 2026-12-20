@@ -1,10 +1,25 @@
 # Evaluation Overview
 
 Evaluation reads gold and prediction artifacts without changing production
-outputs. Pair-level commands score one pair (or, for Step 7, one paper-level
-manifest pair) and optionally write a separate JSON report with `--out`.
-The {doc}`physical-grid-evaluation` interface also supports explicit saved-input
-batches, macro/micro aggregation, CPU workers and resumable checkpoints.
+outputs. Pair-level commands score individual artifacts; the shared
+physical-grid batch command scores explicit fragment pairs and writes
+per-fragment and aggregate reports. The resolved-export manifest adapter
+prepares physical Step 7 pairs for that same batch scorer.
+
+**Step 2 and physical Step 7 share one scorer.** Their preparation differs,
+but equivalent prepared grids scored with the same metric settings produce the
+same result. The {doc}`physical-grid-evaluation` guide explains their common
+metrics, explicit saved-input batches, macro/micro reporting, CPU workers and
+resumable checkpoints.
+
+| Evaluation input | Preparation before the shared scorer | Result |
+| --- | --- | --- |
+| Controlled Step 2 | Saved canonical-crop reconstruction CSV versus curated Step 2 `gold.csv` | Original physical-grid scores |
+| Production Step 2 | Explicitly aligned production CSV versus the same gold | Original physical-grid scores |
+| Physical Step 7 | Explicitly aligned resolved export, with declared appended metadata columns removed, versus the same gold | Original physical-grid scores |
+
+The batch interface returns macro and micro summaries **in the same report**;
+neither requires a separate metric implementation or CLI endpoint.
 
 ## Public Evaluation Interfaces
 
@@ -16,8 +31,15 @@ batches, macro/micro aggregation, CPU workers and resumable checkpoints.
 | [4: Bibliography extraction](bibliography-quality.md) | `evaluate_bibliography()` | `tabulus evaluate-bibliography` | `references/bibliography.json` |
 | [5: Reference matching](reference-matching-quality.md) | `evaluate_reference_matching()` | `tabulus evaluate-reference-matching` | `references/reference_matches.json` |
 | [6: Scholarly identity resolution](reference-resolution-quality.md) | `evaluate_reference_resolution()` | `tabulus evaluate-reference-resolution` | `references/reference_resolution.json` |
-| [7: Original physical grids](step7-quality.md) | `evaluate_step7_physical()` | `tabulus evaluate-step7-physical` | `resolved_tables.json` and physical CSVs |
+| [7: Original physical grids](step7-quality.md) | Shared `evaluate_pairs()` | `tabulus evaluate-table-batch` | Explicitly paired resolved CSVs |
 | [7: Optional structural/ORKG projection](step7-quality.md) | `tabulus.evaluation.step7.evaluate_step7()` | `tabulus evaluate-step7` | `orkg/manifest.json` and projection CSVs |
+
+For explicit physical-grid pairs, `tabulus evaluate-table-batch` writes both
+aggregations; the saved-output benchmark script discovers controlled Step 2,
+production Step 2, or physical Step 7 inputs. See the
+{doc}`physical-grid-evaluation` interface table and batch example.
+The Step 7 export-manifest adapter prepares pairs for this same scorer; it is
+not a separate macro/micro evaluation method.
 
 The Step 7 interfaces answer different questions. Physical-grid evaluation
 scores original table content after export; it excludes appended metadata.
@@ -89,6 +111,15 @@ physical fragments**. Coverage varies by Step:
 | 6 | P251–P253; 4,075 source-derived identity records (2,280 / 996 / 799) | independently sourced scholarly metadata; evaluate only after namespace alignment |
 | 7 | P251–P253; 61 reference-bearing physical output fragments (44 / 13 / 4) | `derived_gold` resolved tables |
 
+The current `metadata/papers.csv` identifies the two frequently used deep-subset
+papers as follows. Both are under
+`Energy_Materials_Chemical_Sciences/atomic_layer_deposition/`:
+
+| Paper ID | Source paper | DOI |
+| --- | --- | --- |
+| P251 | *Crystallinity of inorganic films grown by atomic layer deposition: Overview and general trends* | `10.1063/1.4757907` |
+| P252 | *Surface chemistry of atomic layer deposition: A case study for the trimethylaluminum/water process* | `10.1063/1.1940727` |
+
 The 578/610 Step 3 ratio describes the deliberately reference-focused selected
 fragments, not all tables in the source PDFs or a scientific domain. The Step 5
 and Step 7 deep subset is smaller than the full benchmark. Gold citation-cell
@@ -108,12 +139,13 @@ cells, Step 6 checks scholarly identities, and Step 7 scores final physical
 grids or optional structural projections. Each has its own gold, metric, and
 denominator. A resolved CSV is not a Step 2 prediction CSV.
 
-Step 2 Exact Mapping Match compares normalized row-label/column-header
-mappings; its Position-based Exact Cell Match compares the same physical cell
-coordinates. Step 7 physical `exact` scores coordinates after stripping the
-declared appended columns, while its `rms` scores mappings. See the
-{doc}`table-extraction-quality` metric definitions and {doc}`step7-quality`
-for the export-specific policy. Comparing published Step 2 and Step 7 scores
+Both Step 2 and physical Step 7 support `rms`, `exact-mapping`, and `exact`.
+The first two compare normalized row-label/column-header mappings; `exact`
+compares physical cell coordinates. Step 7 first strips its declared appended
+columns. See {doc}`physical-grid-evaluation` for the shared scoring and
+aggregation rules, {doc}`table-extraction-quality` for metric definitions, and
+{doc}`step7-quality` for export preparation. Comparing published Step 2 and
+Step 7 scores
 requires matched fragments, compatible gold grids, the same metric, and the
 same missing-output policy. Different scores alone do not identify where an
 error occurred; paired error analysis remains separate work.
