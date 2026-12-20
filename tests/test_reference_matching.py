@@ -176,10 +176,10 @@ def test_pipeline_writes_reference_matches_without_mutating_prediction_csv(
     assert table["matches"][1]["matched_reference_indices"] == [1]
     assert table["matches"][2]["matched_reference_indices"] == [2, 3]
     assert table["matches"][2]["match_provenance"] == [
-        {"reference_index": 2, "method": "numeric_position", "token": "2"},
-        {"reference_index": 3, "method": "numeric_position", "token": "3"},
+        {"reference_index": 2, "method": "printed_bibliography_index", "token": "2"},
+        {"reference_index": 3, "method": "printed_bibliography_index", "token": "3"},
     ]
-    assert payload["numeric_reference_semantics"].startswith("1-based bibliography position")
+    assert payload["numeric_reference_semantics"] == "printed PDF bibliography index"
 
 
 def test_pipeline_rejects_parsed_table_identity_mismatch_without_writing_output(

@@ -9,7 +9,7 @@ from tabulus.bibliography.grobid import extract_doi
 from tabulus.bibliography.models import BibliographyEntry
 
 
-NUMERIC_POSITION_METHOD = "numeric_position"
+NUMERIC_POSITION_METHOD = "printed_bibliography_index"
 DOI_EXACT_METHOD = "doi_exact"
 AUTHOR_YEAR_METHOD = "author_year"
 AUTHOR_ONLY_METHOD = "author_only"
@@ -349,9 +349,40 @@ def _match_text_token(
     return []
 
 
+
+# Full endpoints are checked before the legacy numeric lexer can split them.
+# Limit applies per range, not to the total bibliography or citation list.
+import os as _range_os
+MAX_CITATION_RANGE = int(_range_os.environ.get("TABULUS_MAX_CITATION_RANGE", "500"))
+if MAX_CITATION_RANGE < 1:
+    raise ValueError("TABULUS_MAX_CITATION_RANGE must be positive")
+_FULL_RANGE = re.compile(r"(?<![0-9])([0-9]+)\s*[-–—−]\s*([0-9]+)(?![0-9])")
+
+def _guard_numeric_ranges(text, cap):
+    rejected = []
+    def guard(m):
+        a, b = map(int, m.groups())
+        if a < 1 or b > cap or a > b or b-a+1 > MAX_CITATION_RANGE:
+            rejected.append("rejected_range:"+m.group(0))
+            return ","
+        return f"{a}-{b}"
+    # Apply to numeric citation syntax, not years/DOIs in arbitrary prose.
+    normalized = text.replace("—", "-").replace("−", "-")
+    if _looks_like_numeric_only_sequence(normalized):
+        result = _FULL_RANGE.sub(guard, normalized)
+    else:
+        result = SQUARE_BRACKET_NUMERIC_GROUP_PATTERN.sub(lambda m: "["+_FULL_RANGE.sub(guard,m.group(1))+"]", normalized)
+    # Never split an overlong concatenated digit token into shorter indices.
+    if _looks_like_numeric_only_sequence(result):
+        def long_token(m):
+            rejected.append("invalid_numeric_token:"+m.group(0)); return ","
+        result=re.sub(r"(?<![0-9])[0-9]{6,}(?![0-9])",long_token,result)
+    return result, list(dict.fromkeys(rejected))
+
 def match_reference_value(
     value: Any,
     bibliography: Sequence[BibliographyEntry],
+    *, max_reference_index: int | None = None,
 ) -> ReferenceValueMatch:
     raw_value = str(value or "")
     text = normalize_text(raw_value)
@@ -359,10 +390,12 @@ def match_reference_value(
         return ReferenceValueMatch(text, (), (), ())
 
     by_index = {entry.index: entry for entry in bibliography}
-    numeric_tokens = extract_numeric_reference_tokens(text)
-    if numeric_tokens:
+    cap = max_reference_index if max_reference_index is not None else max(by_index, default=0)
+    guarded, rejected = _guard_numeric_ranges(text, cap)
+    numeric_tokens = extract_numeric_reference_tokens(guarded)
+    if numeric_tokens or rejected:
         candidates: list[ReferenceCandidate] = []
-        unmatched: list[str] = []
+        unmatched: list[str] = list(rejected)
         for token in numeric_tokens:
             ref = by_index.get(int(token))
             if ref is None:
@@ -374,7 +407,7 @@ def match_reference_value(
         return ReferenceValueMatch(
             value=text,
             candidates=_deduplicate_candidates(candidates),
-            tokens=tuple(numeric_tokens),
+            tokens=tuple(numeric_tokens + rejected),
             unmatched_tokens=tuple(unmatched),
         )
 

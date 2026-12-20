@@ -36,4 +36,5 @@ def extract_bibliography_artifact(
     bibliography = extractor.extract(pdf_path)
 
     output_path = artifact_root / REFERENCES_DIR_NAME / BIBLIOGRAPHY_NAME
-    return write_bibliography_json(bibliography, output_path)
+    from tabulus.bibliography.printed_labels import write_labelled_bibliography
+    return write_labelled_bibliography(pdf_path, bibliography, output_path)

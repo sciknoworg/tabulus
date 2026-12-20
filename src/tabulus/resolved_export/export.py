@@ -30,6 +30,7 @@ FINAL_RESOLUTION_STATUSES = {
     "validated_with_doi",
     "validated_without_doi",
     "rejected",
+    "not_resolved",
 }
 
 ENRICHMENT_COLUMNS = (
@@ -724,7 +725,12 @@ def export_resolved_csvs(
     reconstruction_dir = (
         Path(reconstruction_root).expanduser()
         if reconstruction_root is not None
-        else _reconstruction_dir(matches_path, matched_tables)
+        else (
+            matches_path.parent
+            if not matched_tables and output_dir is not None
+            and not merge_continuations and not orkg
+            else _reconstruction_dir(matches_path, matched_tables)
+        )
     )
 
     final_output_dir = (

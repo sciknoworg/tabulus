@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import tabulus.bibliography.pipeline as bibliography_pipeline
+import tabulus.bibliography.printed_labels as printed_labels
 
 
 def test_extract_bibliography_artifact_uses_original_pdf_and_contract_path(
@@ -23,7 +24,8 @@ def test_extract_bibliography_artifact_uses_original_pdf_and_contract_path(
             calls["pdf_path"] = received_pdf
             return bibliography
 
-    def fake_write(received_bibliography, output_path: Path) -> Path:
+    def fake_write(received_pdf, received_bibliography, output_path: Path) -> Path:
+        assert received_pdf == pdf_path
         calls["bibliography"] = received_bibliography
         calls["output_path"] = output_path
         return output_path
@@ -34,8 +36,8 @@ def test_extract_bibliography_artifact_uses_original_pdf_and_contract_path(
         FakeExtractor,
     )
     monkeypatch.setattr(
-        bibliography_pipeline,
-        "write_bibliography_json",
+        printed_labels,
+        "write_labelled_bibliography",
         fake_write,
     )
 

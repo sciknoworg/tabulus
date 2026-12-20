@@ -32,7 +32,7 @@ class ReferenceMatchingResult:
         return {
             "schema_version": 1,
             "numeric_reference_semantics": (
-                "1-based bibliography position in normalized GROBID TEI order"
+                "printed PDF bibliography index"
             ),
             "reference_tables_selected": self.reference_tables_selected,
             "reference_tables_checked": self.reference_tables_checked,
@@ -147,6 +147,7 @@ def _match_table(
     table_item: dict[str, Any],
     reconstruction_dir: Path,
     bibliography: tuple[BibliographyEntry, ...],
+    max_reference_index: int | None = None,
 ) -> dict[str, Any]:
     table_id = table_item.get("table_id")
     if not isinstance(table_id, int):
@@ -186,7 +187,7 @@ def _match_table(
                 row_index == first_non_empty_row
                 and looks_like_reference_header(value)
             )
-            value_match = match_reference_value(value, bibliography)
+            value_match = match_reference_value(value, bibliography, max_reference_index=max_reference_index)
 
             if not is_header:
                 matches_total += 1
@@ -259,6 +260,7 @@ def match_selected_reference_tables(
         label="Selected reference tables manifest",
     )
     bibliography = _load_bibliography(Path(bibliography_path))
+    max_reference_index = _load_json_object(Path(bibliography_path), label="Bibliography artifact").get("printed_label_max")
     reconstruction_dir = _resolve_reconstruction_dir(
         selected_path,
         selected_payload,
@@ -277,7 +279,7 @@ def match_selected_reference_tables(
     for table in tables:
         try:
             matched_tables_list.append(
-                _match_table(table, reconstruction_dir, bibliography)
+                _match_table(table, reconstruction_dir, bibliography, max_reference_index)
             )
         except _SkippedParsedTable as skipped:
             skipped_tables_list.append(
