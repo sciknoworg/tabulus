@@ -371,7 +371,7 @@ def main():
     parser.add_argument("--expected-fragments", type=int, default=610)
     parser.add_argument("--native-results", type=Path)
     parser.add_argument("--no-native", action="store_true")
-    parser.add_argument("--metrics", nargs="+", choices=("rms", "exact-mapping", "exact"), default=["exact-mapping"])
+    parser.add_argument("--metrics", nargs="+", choices=("rms", "exact-mapping", "exact", "grits-con"), default=["exact-mapping"])
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--setting", choices=("controlled", "production", "step7"), default="controlled")

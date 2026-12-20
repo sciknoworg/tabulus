@@ -17,7 +17,7 @@ from tabulus.evaluation.grid_scoring import ExactCellCounts, count_exact_cells, 
 from tabulus.resolved_export.csv_io import read_csv
 
 
-SUPPORTED_TABLE_RECONSTRUCTION_METRICS = ("rms", "exact", "exact-mapping")
+SUPPORTED_TABLE_RECONSTRUCTION_METRICS = ("rms", "exact", "exact-mapping", "grits-con")
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class TableReconstructionEvaluation:
             del payload["statistics"]
         if self.exact_cells is None:
             del payload["exact_cells"]
-        if self.exact_cells is not None or self.metric == "exact-mapping":
+        if self.metric != "rms":
             del payload["text_threshold"]
             del payload["number_threshold"]
         return payload
@@ -106,6 +106,7 @@ def evaluate_table_reconstruction(
         "rms": ("Relative Mapping Similarity", "RMS", "DePlot"),
         "exact": ("Exact Cell Match", "Exact", "Position-based CSV comparison"),
         "exact-mapping": ("Exact Mapping Match", "EM", "DePlot mapping representation with exact key/value equality"),
+        "grits-con": ("Grid Table Similarity (Content)", "GriTS-Con", "Microsoft Table Transformer factored 2D-MSS on normalized physical CSV grids"),
     }
     name, short_name, implementation = names[metric]
     return TableReconstructionEvaluation(

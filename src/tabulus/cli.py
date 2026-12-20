@@ -974,7 +974,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     physical = subparsers.add_parser(
         "evaluate-step7-physical",
-        help="Score original physical Step 7 table grids with exact match and RMS.",
+        help="Score original physical Step 7 table grids with exact match, RMS, or GriTS-Con.",
     )
     physical.add_argument("--prediction", required=True, type=Path, help="Physical resolved_tables.json manifest.")
     physical_gold = physical.add_mutually_exclusive_group(required=True)
@@ -983,7 +983,7 @@ def build_parser() -> argparse.ArgumentParser:
     physical_gold.add_argument("--step2-gold", type=Path, help="Canonical Step 2 directory with tables_index.json and tables/.")
     physical.add_argument("--alignment", type=Path, help="JSON mapping prediction table IDs to gold fragment keys.")
     selection = physical.add_mutually_exclusive_group()
-    selection.add_argument("--metric", choices=("exact", "rms", "exact-mapping", "both"), default="both")
+    selection.add_argument("--metric", choices=("exact", "rms", "exact-mapping", "grits-con", "both"), default="both")
     selection.add_argument("--metrics", nargs="+", choices=SUPPORTED_TABLE_RECONSTRUCTION_METRICS)
     physical.add_argument("--fragment-keys", nargs="+", help="Explicit gold fragment subset.")
     physical.add_argument("--workers", type=int, default=1)

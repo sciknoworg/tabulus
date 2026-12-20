@@ -17,6 +17,7 @@ from tabulus.evaluation.rms import (
     prepare_mappings,
     relative_mapping_similarity,
 )
+from tabulus.evaluation.grits import GriTSContentStatistics, grits_con, grits_content_statistics
 from tabulus.evaluation.grid_scoring import (
     PreparedGrid, prepare_grid, score_table_grids, aggregate_grid_results,
 )
@@ -50,6 +51,9 @@ __all__ = [
     "MappingStatistics",
     "evaluate_mapping_statistics",
     "prepare_mappings",
+    "GriTSContentStatistics",
+    "grits_con",
+    "grits_content_statistics",
     "PreparedGrid",
     "prepare_grid",
     "score_table_grids",

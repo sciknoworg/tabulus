@@ -14,7 +14,10 @@ from tabulus.evaluation.rms import (
     evaluate_mapping_statistics, mapping_scores, prepare_mappings, rows_to_rms_text,
 )
 
-METRICS = ("rms", "exact-mapping", "exact")
+from tabulus.evaluation.grits import grits_content_statistics
+
+DEFAULT_METRICS = ("rms", "exact-mapping", "exact")
+METRICS = (*DEFAULT_METRICS, "grits-con")
 
 
 @dataclass(frozen=True)
@@ -66,7 +69,7 @@ def select_metrics(metrics: Sequence[str]) -> tuple[str, ...]:
 def score_table_grids(
     gold: PreparedGrid | Iterable[Sequence[str]],
     prediction: PreparedGrid | Iterable[Sequence[str]], *,
-    metrics: Sequence[str] = METRICS,
+    metrics: Sequence[str] = DEFAULT_METRICS,
     text_threshold: float = DEFAULT_TEXT_THRESHOLD,
     number_threshold: float = DEFAULT_NUMBER_THRESHOLD,
     status: str = "scored",
@@ -112,6 +115,17 @@ def score_table_grids(
                 "orientation": "original" if status == "scored" else None,
                 "exact_grid": cells.exact_grid and status == "scored",
                 "unit": "nonempty_cells",
+            }
+        elif metric == "grits-con":
+            grid = grits_content_statistics(expected.rows, observed.rows)
+            scores = grid.scores
+            stats = {
+                "gold_count": grid.gold_count,
+                "predicted_count": grid.predicted_count,
+                "matched_credit": grid.matched_credit,
+                "orientation": "original" if status == "scored" else None,
+                "unit": "grid_cells",
+                "upper_bound_f1": 100 * grid.upper_bound_f1 if status == "scored" else 0.0,
             }
         else:
             mapping = evaluate_mapping_statistics(

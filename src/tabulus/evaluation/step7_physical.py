@@ -136,7 +136,7 @@ def evaluate_step7_physical(
     workers: int = 1, checkpoint_dir: Path | None = None, resume: bool = False,
 ) -> dict[str, Any]:
     """Evaluate physical grids through the shared core; 'both' retains its meaning."""
-    if metric not in {"both", "exact", "rms", "exact-mapping"}:
+    if metric not in {"both", "exact", "rms", "exact-mapping", "grits-con"}:
         raise ValueError(f"Unsupported physical Step 7 metric: {metric!r}.")
     selected = metrics if metrics is not None else (("exact", "rms") if metric == "both" else (metric,))
     pairs, info = prepare_step7_pairs(
@@ -162,6 +162,7 @@ def evaluate_step7_physical(
             "exact": "Unicode NFC and collapsed whitespace, with case and punctuation preserved.",
             "rms": "Step 2 RMS CSV normalization and original/transposed prediction selection.",
             "exact-mapping": "Step 2 normalized mapping keys and exact string values.",
+            "grits-con": "Unicode NFC and whitespace; original physical order including blank positions; GriTS content alignment.",
         },
         "text_threshold": text_threshold, "number_threshold": number_threshold,
         "aggregation": "Unweighted per-gold-fragment macro mean. Missing and empty exports score zero.",

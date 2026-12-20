@@ -74,6 +74,7 @@ Public preparation and execution interfaces also include `GridInput`,
 | `rms` | Existing RMS key/value similarity after its key-based optimal assignment | Normalized mappings |
 | `exact-mapping` | Equal normalized key and equal normalized string value | Normalized mappings |
 | `exact` | Equal nonempty normalized value at the same physical coordinate | Nonempty physical cells |
+| `grits-con` | Matched-character similarity after order-preserving factored 2D grid alignment | All rectangular grid positions, including blanks |
 
 RMS and Exact Mapping Match share CSV normalization, dictionary mapping
 construction and duplicate-key handling. Later values overwrite earlier values
@@ -94,6 +95,14 @@ The optional evaluation dependency RapidFuzz accelerates the same exact
 unit-cost Levenshtein distance. A Python fallback remains available. Backend
 versions are recorded for checkpoint compatibility.
 
+GriTS-Con retains Unicode NFC and whitespace normalization, the original grid
+orientation, and repeated and blank cells. Ragged rows are padded with blanks;
+empty/empty aligned positions receive credit. This is the content variant on
+CSV grids, not a topology or bounding-box metric. RMS thresholds do not apply.
+The original GriTS implementation is cited and its MIT notice is retained in
+`tabulus.evaluation.grits`. Select `grits-con` explicitly; defaults for older
+commands remain unchanged.
+
 ## Macro and micro
 
 All public reports use the 0–100 score scale. Macro precision, recall and F1
@@ -105,6 +114,7 @@ Micro pools sufficient statistics from the independently selected comparisons.
 - RMS pools similarity credit and gold/prediction mapping counts.
 - Exact Mapping Match pools exact mapping matches and mapping counts.
 - Positional Exact Cell Match pools matching nonempty cells and cell counts.
+- GriTS-Con pools content alignment credit and all rectangular grid-cell counts.
 
 For pooled credit `C`, gold denominator `G` and prediction denominator `P`,
 micro precision is `C/P`, recall is `C/G`, and F1 is their harmonic mean.
@@ -128,7 +138,7 @@ An empty prepared prediction has no non-whitespace physical cells. A valid
 grid whose mapping representation is empty retains the mapping conventions.
 Historical RMS statuses do not determine current prediction availability.
 
-`pooled_counts` labels units as `mappings` or `nonempty_cells`. Report RMS
+`pooled_counts` labels units as `mappings`, `nonempty_cells`, or `grid_cells`. Report RMS
 and Exact Mapping Match results as mapping-level micro scores.
 Micro-averaging changes only the aggregation: larger fragments can contribute
 more counts, so micro F1 may be higher or lower than macro F1. It does not
@@ -170,12 +180,12 @@ can be represented by `null`. Archived failures can use
 
 ```bash
 tabulus evaluate-table-batch --manifest pairs.json --out evaluation/run-a \
-  --metrics rms exact-mapping exact --workers 1
+  --metrics rms exact-mapping exact grits-con --workers 1
 tabulus evaluate-table-batch --manifest pairs.json --out evaluation/run-a \
-  --metrics rms exact-mapping exact --workers 2 --resume
+  --metrics rms exact-mapping exact grits-con --workers 2 --resume
 ```
 
-The first command produces all three metrics and both aggregations in one
+The first command produces all four metrics and both aggregations in one
 `evaluation/run-a/summary.json`; `--resume` continues a compatible interrupted
 run. A code-checked excerpt for the illustrative inputs above, selecting the
 `exact` metric from `aggregate`, is:

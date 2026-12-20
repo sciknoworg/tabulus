@@ -67,7 +67,7 @@ def implementation_provenance() -> dict:
         "python": platform.python_version(), "dependencies": packages,
         "sources": {
             name: content_hash(directory / name) for name in (
-                "rms.py", "grid_scoring.py", "grid_inputs.py", "batch.py",
+                "rms.py", "grits.py", "grid_scoring.py", "grid_inputs.py", "batch.py",
                 "table_reconstruction.py", "step7_physical.py",
                 "__init__.py", "../resolved_export/csv_io.py", "../table_ocr/parsing.py",
             )
