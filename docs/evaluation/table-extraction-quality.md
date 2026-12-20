@@ -182,3 +182,30 @@ Step 7 `exact` compare coordinates. Compare Steps 2 and 7 only on matched
 fragments with compatible gold grids, the **same metric**, and the same
 missing-output policy. Optional Step 7 continuation merging and ORKG
 projection are separate outputs.
+
+## JVSTA PDF and native MinerU baselines
+
+`scripts/evaluation/jvsta/run_step2_baselines.py` compares the same 65 verified
+JVSTA fragments with two additional baseline methods. The PDF baseline locates
+each archived controlled crop on the original PDF by normalized image
+correlation at its known 144-dpi scale. It extracts the native vector/text
+layer with PyMuPDF's `find_tables(strategy="text")` from the localized region
+in the crop's upright orientation. It chooses the largest candidate by area
+and drops wholly empty rows and columns. No OCR, gold text, gold-derived grid
+dimensions, or learned table recognizer is used.
+
+The native MinerU baseline reads its original archived `table_body` (or
+`mineru_table_body`) for each detected table. It converts normalized
+content-list coordinates to displayed page points and aligns detections
+one-to-one to the gold crop regions on the same page using maximum
+intersection-over-union, with a 0.50 minimum IoU. Native HTML is converted
+to the same physical CSV representation used for other adapters. Missing
+detections and empty reconstructions score zero; an absent native archive
+is reported as unavailable, not as zero accuracy. MinerU-native includes
+its own localization and reconstruction, unlike the crop-controlled adapters.
+
+Both methods use the existing shared four-metric evaluator and all 65 gold
+fragments. Per-fragment provenance, predictions, and the alignment audit are
+recorded in `tabulus-runs/evaluation/jvsta/step2-metrics/baselines/`. The
+existing JVSTA per-paper CSV is extended with the additional methods without
+recomputing or modifying the former 16 adapter results.
